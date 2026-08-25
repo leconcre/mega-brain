@@ -5,7 +5,11 @@ gráfica bonita (padrão Linear / Vercel / Raycast) por cima do CLI `claude`, em
 **português brasileiro**, com streaming token a token, dashboard de uso real,
 seleção de modelo por GUI e **Modo Autônomo** com um clique.
 
-> Status: **Fases 1, 2, 3 e 4** concluídas. 🎉 Veja [Roadmap](#roadmap).
+> **Status: projeto pessoal em desenvolvimento.** Roda e é usado pelo autor no
+> Windows; não é produto lançado, não tem instalador distribuído nem suporte.
+> As Fases 1 a 4 do [Roadmap](#roadmap) estão concluídas.
+
+![Interface do Mega Brain](docs/capturas/interface.png)
 
 ---
 
