@@ -1,0 +1,26 @@
+# Dependências
+node_modules/
+# Build do frontend
+dist/
+# Build do Rust/Tauri
+src-tauri/target/
+# Logs e temporários
+*.log
+.DS_Store
+# Ícone-fonte (regenerável com `npx tauri icon app-icon.png`)
+# (mantido no repo por conveniência; descomente para ignorar)
+# app-icon.png
+
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Artefatos gerados pelo Tauri
+src-tauri/gen/
+
+# Vault do Obsidian (notas pessoais)
+/Mega Brain/
+
+# Transcricoes de conversa e notas de trabalho
+*.txt

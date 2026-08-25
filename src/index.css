@@ -1,0 +1,728 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    /* Cor de acento temável (sobrescrita em runtime por src/lib/theme.ts). */
+    --accent-rgb: 45 212 191;
+    --accent-dim-rgb: 20 184 166;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-base text-ink font-sans antialiased;
+    margin: 0;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Texto selecionável onde faz sentido (mensagens, código). */
+  .selectable,
+  .selectable * {
+    user-select: text;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1f1f1f;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2c2c2c;
+    background-clip: padding-box;
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgb(var(--accent-rgb));
+    outline-offset: 1px;
+    border-radius: 4px;
+  }
+
+  /* ───────────────── Mascote em pixel art ─────────────────
+     Cada parte (olhos, boca, antena, bochechas) é um <g> com classe e gira
+     no próprio eixo (transform-box: fill-box). O estado (data-state no <svg>)
+     troca a expressão: idle = piscando, thinking = olhando p/ cima + "...",
+     talking = boca mexendo. */
+  .mascot {
+    overflow: visible; /* deixa o pulinho e o balão "..." vazarem o viewBox */
+  }
+  .mascot g {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Respiro/balanço discreto do corpo inteiro + pulinho no hover. */
+  .mascot-inner {
+    animation: mascot-fidget 7s ease-in-out infinite;
+  }
+  /* Hover = só o pulinho sutil (e só quando não há reação de clique rolando). */
+  .mascot:not([data-click]):hover .mascot-inner {
+    animation: mascot-hop 0.6s ease-in-out;
+  }
+  /* Comemoração: pulinhos repetidos quando uma tarefa termina. */
+  .mascot[data-state="celebrating"] .mascot-inner {
+    animation: mascot-hop 0.5s ease-in-out infinite;
+  }
+  .mascot[data-state="celebrating"] .mascot-eyes {
+    animation: none;
+    transform: scaleY(0.4); /* olhos felizes (^^) */
+  }
+  .mascot[data-state="celebrating"] .mascot-mouth {
+    transform: scaleY(1.15); /* sorrisão */
+  }
+  .mascot[data-state="celebrating"] .mascot-blush {
+    opacity: 0.9;
+  }
+
+  /* Preocupado (erro): tremidinha nervosa, boca fina e gota de suor escorrendo. */
+  .mascot[data-state="worried"] .mascot-inner {
+    animation: mascot-shake 0.5s ease-in-out infinite;
+  }
+  .mascot[data-state="worried"] .mascot-eyes {
+    animation: mascot-worry-eyes 0.6s ease-in-out infinite;
+  }
+  .mascot[data-state="worried"] .mascot-mouth {
+    transform: scaleY(0.3);
+  }
+  .mascot-sweat {
+    opacity: 0;
+  }
+  .mascot[data-state="worried"] .mascot-sweat {
+    animation: mascot-sweat 1.4s ease-in-out infinite;
+  }
+
+  /* Curioso (esperando sua resposta): cabeça inclina e olhos espiam de lado. */
+  .mascot[data-state="curious"] .mascot-inner {
+    animation: mascot-tilt 2.6s ease-in-out infinite;
+  }
+  .mascot[data-state="curious"] .mascot-eyes {
+    animation: mascot-look 3.2s ease-in-out infinite;
+  }
+  .mascot[data-state="curious"] .mascot-light {
+    animation: mascot-twinkle 1.6s ease-in-out infinite;
+  }
+
+  /* Trabalhando (rodando ferramentas): engrenagem gira sobre a antena, olhos
+     concentrados e uma balançadinha de foco. */
+  .mascot-gear {
+    opacity: 0;
+  }
+  .mascot[data-state="working"] .mascot-gear {
+    opacity: 1;
+    animation: mascot-spin 1.1s linear infinite;
+  }
+  .mascot[data-state="working"] .mascot-light {
+    opacity: 0;
+  }
+  .mascot[data-state="working"] .mascot-eyes {
+    transform: scaleY(0.7);
+  }
+  .mascot[data-state="working"] .mascot-inner {
+    animation: mascot-busy 0.8s ease-in-out infinite;
+  }
+
+  /* Dormindo (ocioso por um tempo): olhos fechados, respiração lenta e zZz. */
+  .mascot[data-state="sleeping"] .mascot-eyes {
+    animation: none;
+    transform: scaleY(0.08);
+  }
+  .mascot[data-state="sleeping"] .mascot-mouth {
+    transform: scaleY(0.4);
+  }
+  .mascot[data-state="sleeping"] .mascot-inner {
+    animation: mascot-breathe 4s ease-in-out infinite;
+  }
+  .mascot[data-state="sleeping"] .mascot-light {
+    animation: none;
+    opacity: 0.4;
+  }
+  .mascot-z {
+    opacity: 0;
+  }
+  .mascot[data-state="sleeping"] .mascot-z {
+    animation: mascot-zfloat 3s ease-in-out infinite;
+  }
+  .mascot[data-state="sleeping"] .mascot-z-1 {
+    animation-delay: 0s;
+  }
+  .mascot[data-state="sleeping"] .mascot-z-2 {
+    animation-delay: 1s;
+  }
+  .mascot[data-state="sleeping"] .mascot-z-3 {
+    animation-delay: 2s;
+  }
+
+  /* Reações de clique (prop interactive): cada clique sorteia uma diferente. */
+  .mascot[data-click="spin"] .mascot-inner {
+    animation: mascot-spin 0.7s cubic-bezier(0.5, 0, 0.5, 1);
+  }
+  .mascot[data-click="jump"] .mascot-inner {
+    animation: mascot-jump 0.6s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .mascot[data-click="wiggle"] .mascot-inner {
+    animation: mascot-wiggle 0.6s ease-in-out;
+  }
+  .mascot[data-click="flip"] .mascot-inner {
+    animation: mascot-flip 0.75s cubic-bezier(0.5, 0, 0.5, 1);
+  }
+  .mascot[data-click="bounce"] .mascot-inner {
+    animation: mascot-bounce 0.7s cubic-bezier(0.28, 0.84, 0.42, 1);
+  }
+  .mascot[data-click="love"] .mascot-inner {
+    animation: mascot-bounce 0.7s ease-in-out;
+  }
+  /* Coreografias longas: dança em quatro tempos, mortal de costas com
+     agachada e aterrissagem, moonwalk deslizado e giro que deixa tonto
+     (os olhos giram junto e o corpo cambaleia no fim). */
+  .mascot[data-click="dance"] .mascot-inner {
+    animation: mascot-dance 0.9s ease-in-out;
+  }
+  .mascot[data-click="backflip"] .mascot-inner {
+    animation: mascot-backflip 0.85s cubic-bezier(0.4, 0, 0.4, 1);
+  }
+  .mascot[data-click="moonwalk"] .mascot-inner {
+    animation: mascot-moonwalk 0.9s ease-in-out;
+  }
+  .mascot[data-click="dizzy"] .mascot-inner {
+    animation: mascot-dizzy 0.9s ease-in-out;
+  }
+  .mascot[data-click="dizzy"] .mascot-eyes {
+    animation: mascot-spin 0.45s linear 2;
+  }
+  /* "love" ainda mostra bochechas e solta coraçõezinhos. */
+  .mascot[data-click="love"] .mascot-blush {
+    opacity: 0.9;
+  }
+  .mascot-heart {
+    opacity: 0;
+  }
+  .mascot[data-click="love"] .mascot-heart {
+    animation: mascot-heartfloat 0.9s ease-out forwards;
+  }
+  .mascot[data-click="love"] .mascot-heart-1 {
+    animation-delay: 0s;
+  }
+  .mascot[data-click="love"] .mascot-heart-2 {
+    animation-delay: 0.1s;
+  }
+  .mascot[data-click="love"] .mascot-heart-3 {
+    animation-delay: 0.2s;
+  }
+
+  /* Olhos: piscam no idle, glanceiam p/ cima quando pensando. */
+  .mascot-eyes {
+    animation: mascot-blink 4.8s ease-in-out infinite;
+  }
+  .mascot[data-state="thinking"] .mascot-eyes {
+    animation: mascot-look 3.2s ease-in-out infinite;
+  }
+  .mascot[data-state="talking"] .mascot-eyes {
+    animation: mascot-blink 3s ease-in-out infinite;
+  }
+
+  /* Boca: sorriso parado; vira "o" pensando e mexe ao falar. */
+  .mascot[data-state="thinking"] .mascot-mouth {
+    transform: scaleY(0.6);
+  }
+  .mascot[data-state="talking"] .mascot-mouth {
+    animation: mascot-talk 0.5s ease-in-out infinite;
+  }
+
+  /* Luz da antena cintila sempre; mais rápido quando pensando. */
+  .mascot-light {
+    animation: mascot-twinkle 3s ease-in-out infinite;
+  }
+  .mascot[data-state="thinking"] .mascot-light {
+    animation: mascot-twinkle 1.1s ease-in-out infinite;
+  }
+
+  /* Bochechas: aparecem no hover e enquanto fala. */
+  .mascot-blush {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .mascot:hover .mascot-blush,
+  .mascot[data-state="talking"] .mascot-blush {
+    opacity: 0.85;
+  }
+
+  /* "..." de pensando: escondido por padrão, pulsa em sequência. */
+  .mascot-dot {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .mascot[data-state="thinking"] .mascot-dot {
+    animation: mascot-dot 1.4s ease-in-out infinite;
+  }
+  .mascot[data-state="thinking"] .mascot-dot:nth-child(1) {
+    animation-delay: 0s;
+  }
+  .mascot[data-state="thinking"] .mascot-dot:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+  .mascot[data-state="thinking"] .mascot-dot:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+
+  @keyframes mascot-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    96% { transform: scaleY(0.1); }
+  }
+  @keyframes mascot-look {
+    0%, 100% { transform: translate(0, -0.6px); }
+    25% { transform: translate(0.6px, -0.6px); }
+    70% { transform: translate(-0.6px, -0.5px); }
+  }
+  @keyframes mascot-talk {
+    0%, 100% { transform: scaleY(1); }
+    20% { transform: scaleY(0.4); }
+    40% { transform: scaleY(0.9); }
+    60% { transform: scaleY(0.45); }
+    80% { transform: scaleY(1); }
+  }
+  @keyframes mascot-twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.65); }
+  }
+  @keyframes mascot-fidget {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.01) rotate(1.4deg); }
+    50% { transform: scale(1.02) rotate(0deg); }
+    75% { transform: scale(1.01) rotate(-1.4deg); }
+  }
+  @keyframes mascot-hop {
+    0% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(-1.4px) scale(1.05, 0.95); }
+    60% { transform: translateY(0) scale(0.97, 1.03); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes mascot-dot {
+    0%, 100% { opacity: 0.15; transform: scale(0.6); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes mascot-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-0.5px); }
+    75% { transform: translateX(0.5px); }
+  }
+  @keyframes mascot-worry-eyes {
+    0%, 100% { transform: translateX(0); }
+    30% { transform: translateX(-0.4px); }
+    60% { transform: translateX(0.4px); }
+  }
+  @keyframes mascot-sweat {
+    0% { opacity: 0; transform: translateY(-1px); }
+    25% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(2.5px); }
+  }
+  @keyframes mascot-tilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-6deg); }
+  }
+  @keyframes mascot-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes mascot-busy {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.4px); }
+  }
+  @keyframes mascot-breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.015); }
+  }
+  @keyframes mascot-zfloat {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: translate(1.5px, -3px) scale(1.1); }
+  }
+  @keyframes mascot-jump {
+    0% { transform: translateY(0) scaleY(1); }
+    30% { transform: translateY(-3px) scaleY(1.1); }
+    50% { transform: translateY(-3.5px) scaleY(1.05); }
+    70% { transform: translateY(0) scaleY(0.88); }
+    85% { transform: translateY(0) scaleY(1.05); }
+    100% { transform: translateY(0) scaleY(1); }
+  }
+  @keyframes mascot-wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    15% { transform: rotate(12deg); }
+    30% { transform: rotate(-10deg); }
+    45% { transform: rotate(8deg); }
+    60% { transform: rotate(-6deg); }
+    75% { transform: rotate(3deg); }
+  }
+  @keyframes mascot-flip {
+    0% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(180deg); }
+    100% { transform: translateY(0) rotate(360deg); }
+  }
+  @keyframes mascot-bounce {
+    0% { transform: translateY(0) scale(1, 1); }
+    25% { transform: translateY(-2px) scale(0.95, 1.08); }
+    50% { transform: translateY(0) scale(1.08, 0.92); }
+    70% { transform: translateY(-1px) scale(0.98, 1.03); }
+    100% { transform: translateY(0) scale(1, 1); }
+  }
+  @keyframes mascot-heartfloat {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+    30% { opacity: 1; transform: translate(0, -1px) scale(1); }
+    100% { opacity: 0; transform: translate(0.5px, -4px) scale(0.85); }
+  }
+  @keyframes mascot-dance {
+    0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1, 1); }
+    12% { transform: translate(-1px, -1px) rotate(-9deg) scale(0.95, 1.06); }
+    28% { transform: translate(1px, 0) rotate(9deg) scale(1.06, 0.94); }
+    44% { transform: translate(-1px, -1.6px) rotate(-11deg) scale(0.96, 1.05); }
+    60% { transform: translate(1.2px, 0) rotate(11deg) scale(1.06, 0.94); }
+    76% { transform: translate(-0.6px, -0.8px) rotate(-5deg) scale(1, 1.02); }
+    90% { transform: translate(0.4px, 0) rotate(3deg); }
+  }
+  @keyframes mascot-backflip {
+    0% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+    18% { transform: translateY(0.6px) rotate(0deg) scale(1.08, 0.86); }
+    30% { transform: translateY(-2.5px) rotate(-120deg) scale(0.96, 1.02); }
+    55% { transform: translateY(-4.2px) rotate(-300deg) scale(0.94, 0.94); }
+    72% { transform: translateY(-1px) rotate(-360deg) scale(0.98, 1.02); }
+    84% { transform: translateY(0.4px) rotate(-360deg) scale(1.1, 0.86); }
+    100% { transform: translateY(0) rotate(-360deg) scale(1, 1); }
+  }
+  @keyframes mascot-moonwalk {
+    0% { transform: translateX(0) rotate(0deg); }
+    18% { transform: translateX(1.8px) rotate(3deg) scale(1.02, 0.98); }
+    42% { transform: translateX(-1.4px) rotate(-4deg) scale(0.99, 1.01); }
+    64% { transform: translateX(-2.6px) rotate(-2deg) scale(1.02, 0.98); }
+    84% { transform: translateX(0.8px) rotate(2deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+  @keyframes mascot-dizzy {
+    0% { transform: rotate(0deg); }
+    45% { transform: rotate(360deg); }
+    58% { transform: rotate(348deg) translateX(-0.5px); }
+    70% { transform: rotate(372deg) translateX(0.5px); }
+    82% { transform: rotate(354deg) translateX(-0.3px); }
+    92% { transform: rotate(363deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* ───────────────── Roupinhas (costumes) ─────────────────
+     Acessórios cosméticos sobre o mascote (ver MascotPixel.tsx). Cada costume
+     liga via data-costume no <svg>; as partículas (vapor/faíscas) sobem e
+     somem. A "caneca de café" do modo trabalho aparece só em working/thinking. */
+  .mascot-cos-back,
+  .mascot-cos-front,
+  .mascot-cos-hat,
+  .mascot-cos-glasses,
+  .mascot-cos-hand {
+    pointer-events: none;
+  }
+
+  /* Inverno: tremidinha de frio a cada ciclo (corpo todo). */
+  .mascot[data-costume="winter"] {
+    animation: mascot-shiver 3s ease-in-out infinite;
+  }
+  /* Surfe: sobe/desce inclinando como quem pega onda. */
+  .mascot[data-costume="surf"] {
+    animation: mascot-surf 2.4s ease-in-out infinite;
+  }
+  /* Verão: o sol cintila. */
+  .mascot[data-costume="summer"] .mascot-cos-back {
+    animation: mascot-twinkle 2.2s ease-in-out infinite;
+  }
+  /* Natal: a bengala de doce balança de leve. */
+  .mascot[data-costume="candy"] .mascot-cos-hand {
+    animation: mascot-canesway 2.6s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  /* Mago: o cajado sobe e desce devagar, como quem conjura. */
+  .mascot[data-costume="wizard"] .mascot-cos-hand {
+    animation: mascot-staffbob 2.8s ease-in-out infinite;
+  }
+  /* Rei: o manto ondula atrás do corpo. */
+  .mascot[data-costume="king"] .mascot-cos-back {
+    animation: mascot-capesway 3.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: top center;
+  }
+  /* Chef: mexe a colher em circulozinhos. */
+  .mascot[data-costume="chef"] .mascot-cos-hand {
+    animation: mascot-stir 2.2s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: bottom center;
+  }
+  /* Ninja: fica parado, parado… e dá um dash relâmpago de lado. */
+  .mascot[data-costume="ninja"] {
+    animation: mascot-ninjadash 5.5s ease-in-out infinite;
+  }
+  /* Festa: quica no ritmo, como se a música não parasse nunca. */
+  .mascot[data-costume="party"] {
+    animation: mascot-partybob 1.4s ease-in-out infinite;
+  }
+
+  /* Vapor do chocolate quente (inverno): sempre subindo. */
+  .mascot-steam g {
+    opacity: 0;
+  }
+  .mascot-steam-1 { animation: mascot-steamrise 2.6s ease-in-out infinite; }
+  .mascot-steam-2 { animation: mascot-steamrise 2.6s ease-in-out 0.5s infinite; }
+  .mascot-steam-3 { animation: mascot-steamrise 2.6s ease-in-out 1s infinite; }
+
+  /* Faíscas (natal / verão / mago / rei / festa): brilham em sequência. */
+  .mascot-sparkle g {
+    opacity: 0;
+  }
+  .mascot-sparkle-1 { animation: mascot-sparkle 1.8s ease-in-out infinite; }
+  .mascot-sparkle-2 { animation: mascot-sparkle 1.8s ease-in-out 0.6s infinite; }
+  .mascot-sparkle-3 { animation: mascot-sparkle 1.8s ease-in-out 1.2s infinite; }
+  .mascot-sparkle-4 { animation: mascot-sparkle 1.8s ease-in-out 0.3s infinite; }
+  .mascot-sparkle-5 { animation: mascot-sparkle 1.8s ease-in-out 0.9s infinite; }
+
+  /* Caneca de café do modo "trabalhando/pensando" (esperando o código ficar
+     pronto): aparece e solta vapor enquanto o Claude trabalha. */
+  .mascot-workmug {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .mascot[data-state="working"] .mascot-workmug,
+  .mascot[data-state="thinking"] .mascot-workmug {
+    opacity: 1;
+  }
+  .mascot-worksteam g {
+    opacity: 0;
+  }
+  .mascot[data-state="working"] .mascot-wsteam-1,
+  .mascot[data-state="thinking"] .mascot-wsteam-1 {
+    animation: mascot-steamrise 2.4s ease-in-out infinite;
+  }
+  .mascot[data-state="working"] .mascot-wsteam-2,
+  .mascot[data-state="thinking"] .mascot-wsteam-2 {
+    animation: mascot-steamrise 2.4s ease-in-out 0.5s infinite;
+  }
+  .mascot[data-state="working"] .mascot-wsteam-3,
+  .mascot[data-state="thinking"] .mascot-wsteam-3 {
+    animation: mascot-steamrise 2.4s ease-in-out 1s infinite;
+  }
+
+  @keyframes mascot-steamrise {
+    0% { opacity: 0; transform: translate(0, 0.5px) scale(0.5); }
+    30% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(0.4px, -3px) scale(1.15); }
+  }
+  @keyframes mascot-sparkle {
+    0%, 100% { opacity: 0; transform: scale(0.3); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+  @keyframes mascot-shiver {
+    0%, 88%, 100% { transform: translateX(0); }
+    91% { transform: translateX(-0.5px); }
+    94% { transform: translateX(0.5px); }
+    97% { transform: translateX(-0.4px); }
+  }
+  @keyframes mascot-surf {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-1px) rotate(3deg); }
+  }
+  @keyframes mascot-canesway {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+  }
+  @keyframes mascot-staffbob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.8px); }
+  }
+  @keyframes mascot-capesway {
+    0%, 100% { transform: skewX(0deg) scaleX(1); }
+    50% { transform: skewX(-4deg) scaleX(1.04); }
+  }
+  @keyframes mascot-stir {
+    0%, 100% { transform: rotate(-6deg) translateY(0); }
+    35% { transform: rotate(4deg) translateY(-0.3px); }
+    65% { transform: rotate(6deg) translateY(0.2px); }
+  }
+  @keyframes mascot-ninjadash {
+    0%, 78%, 100% { transform: translateX(0); opacity: 1; }
+    80% { transform: translateX(-2.5px); opacity: 0.35; }
+    83% { transform: translateX(2px); opacity: 0.7; }
+    86% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes mascot-partybob {
+    0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+    50% { transform: translateY(-1px) rotate(1.5deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mascot-inner,
+    .mascot-eyes,
+    .mascot-light,
+    .mascot-mouth,
+    .mascot-dot,
+    .mascot-sweat,
+    .mascot-gear,
+    .mascot-z,
+    .mascot-heart,
+    .mascot[data-costume],
+    .mascot-cos-back,
+    .mascot-cos-hand,
+    .mascot-steam g,
+    .mascot-sparkle g,
+    .mascot-worksteam g {
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Superfícies por elevação. */
+  .surface {
+    @apply bg-surface border border-line;
+  }
+  .elevated {
+    @apply bg-elevated border border-line;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-DEFAULT px-3 py-1.5 text-sm
+           font-medium transition-colors duration-fast disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply btn text-muted hover:text-ink hover:bg-elevated;
+  }
+  .btn-subtle {
+    @apply btn bg-elevated text-ink border border-line hover:border-line-strong;
+  }
+  .btn-accent {
+    @apply btn bg-accent text-base font-semibold hover:bg-accent-dim;
+  }
+  .btn-danger {
+    @apply btn border border-danger/40 text-danger hover:bg-danger/10;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-elevated
+           px-2.5 py-1 text-xs text-muted;
+  }
+
+  /* Confete de comemoração (cai do topo, gira e some). */
+  .confetti-piece {
+    position: absolute;
+    top: -16px;
+    width: 6px;
+    height: 10px;
+    border-radius: 1px;
+    opacity: 0;
+    will-change: transform, opacity;
+    animation-name: confetti-fall;
+    animation-timing-function: cubic-bezier(0.3, 0.2, 0.5, 1);
+    animation-fill-mode: forwards;
+  }
+  @keyframes confetti-fall {
+    0% { opacity: 1; transform: translate(0, -16px) rotate(0deg); }
+    100% {
+      opacity: 0;
+      transform: translate(var(--x, 0), 105vh) rotate(var(--r, 360deg));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .confetti-piece {
+      display: none;
+    }
+  }
+
+  /* Placeholder com brilho deslizante (skeleton) para telas carregando. */
+  .shimmer {
+    background: linear-gradient(90deg, #141414 25%, #1f1f1f 37%, #141414 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: 0 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer {
+      animation: none;
+    }
+  }
+
+  /* Aurora sutil atrás do empty-state: brilhos teal que vão e voltam devagar. */
+  .hero-aurora {
+    background:
+      radial-gradient(40% 50% at 25% 30%, rgba(45, 212, 191, 0.16), transparent 70%),
+      radial-gradient(35% 45% at 78% 35%, rgba(20, 184, 166, 0.13), transparent 70%),
+      radial-gradient(45% 55% at 55% 80%, rgba(94, 234, 212, 0.10), transparent 70%);
+    filter: blur(28px);
+    animation: aurora-drift 16s ease-in-out infinite;
+  }
+  @keyframes aurora-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+    33% { transform: translate3d(3%, -2%, 0) scale(1.08); opacity: 1; }
+    66% { transform: translate3d(-3%, 2%, 0) scale(1.04); opacity: 0.8; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-aurora {
+      animation: none;
+    }
+  }
+
+  /* Markdown renderizado nas mensagens. */
+  .prose-mb {
+    @apply text-[15px] leading-relaxed text-ink;
+  }
+  .prose-mb p {
+    @apply my-2;
+  }
+  .prose-mb h1,
+  .prose-mb h2,
+  .prose-mb h3 {
+    @apply font-semibold text-ink mt-4 mb-2;
+  }
+  .prose-mb h1 {
+    @apply text-xl;
+  }
+  .prose-mb h2 {
+    @apply text-lg;
+  }
+  .prose-mb ul {
+    @apply list-disc pl-5 my-2 space-y-1;
+  }
+  .prose-mb ol {
+    @apply list-decimal pl-5 my-2 space-y-1;
+  }
+  .prose-mb a {
+    @apply text-accent underline-offset-2 hover:underline;
+  }
+  .prose-mb blockquote {
+    @apply border-l-2 border-line-strong pl-3 text-muted italic my-2;
+  }
+  .prose-mb code:not(pre code) {
+    @apply font-mono text-[13px] bg-elevated text-accent rounded px-1.5 py-0.5;
+  }
+  .prose-mb pre {
+    @apply my-3 overflow-x-auto rounded-lg border border-line bg-[#0c0c0c] p-3 text-[13px] leading-relaxed;
+  }
+  .prose-mb table {
+    @apply my-3 w-full border-collapse text-sm;
+  }
+  .prose-mb th,
+  .prose-mb td {
+    @apply border border-line px-2 py-1 text-left;
+  }
+}
